@@ -189,6 +189,14 @@ WHAT CHANGED IN 0.30.1
     100%): it never opens larger than the screen, the options scroll when they do not all fit,
     and Apply, Restore to Original and the log stay in view. Before, the buttons could end up
     below the bottom edge of the screen. Reported and first fixed by Theadrill on GitHub.
+  - Works with the game update of December 14, 2026. On that version of the game, 0.30.0 could
+    not find two of its changes: the 120 Hz / 60 Hz input modes fell back to 30 Hz and Dialogue
+    Preload was skipped (both listed as "NOT FOUND" in the log). Both are found again, and the
+    120 Hz / 60 Hz modes also cover a timer for beam effects that came with the update.
+  - The log line "Warning: 12 modified bundle(s) not found in the catalog; they may fail to
+    load", which 0.30.0 printed on that version of the game, was a false alarm and is gone.
+  - When a game update makes the faster input rate unavailable, the log now says so in plain
+    words below "Done.", and the game is patched exactly as with "30 Hz (original)".
 
 
 WHAT CHANGED IN 0.30.0
