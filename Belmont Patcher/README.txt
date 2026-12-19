@@ -1,4 +1,4 @@
-Belmont Patcher v0.30.0
+Belmont Patcher v0.30.1
 =======================
 by PromptedNotProud (made with AI assistance)
 
@@ -181,6 +181,14 @@ TROUBLESHOOTING
     design meeting a width it never expected. Untick the option and click Apply.
   - Something looks wrong in game: untick the related option, click Apply, and tell the person
     who gave you this mod, with the log text from the window (also saved as install_log.txt in the Belmont Patcher folder).
+
+
+WHAT CHANGED IN 0.30.1
+----------------------
+  - The settings window fits small screens (Steam Deck, laptops, Windows display scaling above
+    100%): it never opens larger than the screen, the options scroll when they do not all fit,
+    and Apply, Restore to Original and the log stay in view. Before, the buttons could end up
+    below the bottom edge of the screen. Reported and first fixed by Theadrill on GitHub.
 
 
 WHAT CHANGED IN 0.30.0

@@ -21,7 +21,7 @@ After a Steam update just run it again: it sees the new vanilla files, saves the
 stock copies and patches those.
 """
 PATCHER_AUTHOR = 'PromptedNotProud'
-PATCHER_VERSION = 'v0.30.0'   # semantic versioning MAJOR.MINOR.PATCH: features -> MINOR, fixes only -> PATCH; v20..v27 = 0.20.0..0.27.0
+PATCHER_VERSION = 'v0.30.1'   # semantic versioning MAJOR.MINOR.PATCH: features -> MINOR, fixes only -> PATCH; v20..v27 = 0.20.0..0.27.0
 CONFIG = {
     # resolution and anti-aliasing
     'resolutions':        True,   # the resolution list: 16:9 from 1280x720 to 7680x4320 plus 2560x1080, 3440x1440 and 5120x1440;
@@ -1220,36 +1220,29 @@ GUI_NOTES = {'resolutions': "Above 4K (DSR/VSR): set your Windows desktop to tha
 SIM_CHOICES = [("30 Hz (original, recommended)", 1),
                ("120 Hz input, stock movement (experimental)", 4),
                ("60 Hz input, stock movement (experimental)", 2)]
+LOG_LINES, LOG_MIN_LINES = 12, 5   # the log's height in text lines: normally / on a screen too short for the whole window
 
 def run_gui():
     import threading, queue, traceback
     import tkinter as tk
+    import tkinter.font as tkfont
     from tkinter import ttk, filedialog, messagebox
     from tkinter.scrolledtext import ScrolledText
     cfg = load_cfg()
     root = tk.Tk(); root.title("Belmont Patcher %s by %s (made with AI assistance)" % (PATCHER_VERSION, PATCHER_AUTHOR))
+    root.withdraw()   # shown further down, once its size is known
     try: scale = max(1.0, root.winfo_fpixels('1i') / 96.0)   # pixel sizes follow the display scaling (fonts already do)
     except Exception: scale = 1.0
-
-    sw = root.winfo_screenwidth()
-    sh = root.winfo_screenheight()
-    min_w = min(int(480 * scale), max(320, sw - 20))
-    min_h = min(int(340 * scale), max(240, sh - 40))
-    root.minsize(min_w, min_h)
-
-    init_w = min(int(820 * scale), max(min_w, sw - 30))
-    init_h = min(int(640 * scale), max(min_h, sh - 70))
-    root.geometry(f"{init_w}x{init_h}")
-    wrap = int(340 * scale)
-
+    wrap = int(360 * scale)
     q = queue.Queue()
     def glog(*a): q.put(' '.join(str(x) for x in a))
     game = [find_game()]
-
-    top = ttk.Frame(root, padding=8); top.pack(fill='both', expand=True)
-
-    # Top: Game folder
-    gf = ttk.Frame(top); gf.pack(side='top', fill='x', pady=(0, 4))
+    # v0.30.1, small screens (Steam Deck 1280x800, laptops with display scaling; first reported and fixed by Theadrill on
+    # GitHub): the game folder row, the buttons and the log are always in view. Where the screen is too short for the whole
+    # window the log gets shorter first, then the options scroll. Rows of 'top': 0 game folder, 1 options, 2 buttons,
+    # 3 log; its column 1 is the right margin, where the options' scroll bar appears when it is needed.
+    top = ttk.Frame(root); top.pack(fill='both', expand=True)
+    gf = ttk.Frame(top); gf.grid(row=0, column=0, sticky='ew')
     ttk.Label(gf, text="Game folder:").pack(side='left')
     gvar = tk.StringVar(value=game[0] or "(not found, click Browse)")
     ttk.Label(gf, textvariable=gvar, foreground='#555').pack(side='left', padx=6, fill='x', expand=True)
@@ -1258,54 +1251,13 @@ def run_gui():
         if d and is_game_dir(d): game[0] = os.path.abspath(d); gvar.set(game[0])
         elif d: messagebox.showerror("Belmont Patcher", "That folder doesn't contain GameAssembly.dll and the game's _Data folder.")
     ttk.Button(gf, text="Browse...", command=browse).pack(side='right')
-
-    # Bottom: Action buttons (Fixed at bottom so always visible regardless of scrolling/screen size)
-    bf = ttk.Frame(top); bf.pack(side='bottom', fill='x', pady=(6, 0))
-
-    # Middle: Scrollable container
-    middle_frame = ttk.Frame(top)
-    middle_frame.pack(side='top', fill='both', expand=True)
-
-    canvas = tk.Canvas(middle_frame, highlightthickness=0)
-    vscroll = ttk.Scrollbar(middle_frame, orient='vertical', command=canvas.yview)
-    scroll_content = ttk.Frame(canvas)
-
-    scroll_content_id = canvas.create_window((0, 0), window=scroll_content, anchor='nw')
-
-    def _on_content_configure(event):
-        canvas.configure(scrollregion=canvas.bbox('all'))
-    scroll_content.bind('<Configure>', _on_content_configure)
-
-    def _on_canvas_configure(event):
-        canvas.itemconfig(scroll_content_id, width=event.width)
-    canvas.bind('<Configure>', _on_canvas_configure)
-
-    canvas.configure(yscrollcommand=vscroll.set)
-    canvas.pack(side='left', fill='both', expand=True)
-    vscroll.pack(side='right', fill='y')
-
-    def _on_mousewheel(event):
-        try:
-            if event.widget == logw or str(event.widget).endswith('text'):
-                return
-            bbox = canvas.bbox('all')
-            if bbox and (bbox[3] - bbox[1]) > canvas.winfo_height():
-                if event.delta:
-                    canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
-                elif event.num == 5:
-                    canvas.yview_scroll(2, "units")
-                elif event.num == 4:
-                    canvas.yview_scroll(-2, "units")
-        except Exception:
-            pass
-
-    root.bind_all("<MouseWheel>", _on_mousewheel)
-    root.bind_all("<Button-4>", _on_mousewheel)
-    root.bind_all("<Button-5>", _on_mousewheel)
-
     vars_, choices, boxes = {}, {}, {}
     small = ('Segoe UI', 8)
-    body = ttk.Frame(scroll_content); body.pack(fill='x', pady=(4, 6))
+    canvas = tk.Canvas(top, highlightthickness=0, borderwidth=0, takefocus=0); canvas.grid(row=1, column=0, sticky='nsew', pady=(8, 4))
+    try: canvas.configure(background=ttk.Style().lookup('TFrame', 'background'))
+    except Exception: pass
+    vbar = ttk.Scrollbar(top, orient='vertical', command=canvas.yview)
+    body = ttk.Frame(canvas); body_id = canvas.create_window(0, 0, window=body, anchor='nw')
     groups = dict(GUI_GROUPS)
     def tip(parent, text, indent=0): ttk.Label(parent, text=text, foreground='#777', font=small, wraplength=wrap, justify='left').pack(anchor='w', padx=(int(24 * scale) + indent, 0))
     for col, titles in enumerate(GUI_COLUMNS):
@@ -1342,12 +1294,44 @@ def run_gui():
     for parent in set(GUI_SUB.values()): vars_[parent].trace_add('write', sync_subs)
     sync_subs()
     body.columnconfigure(0, weight=1); body.columnconfigure(1, weight=1)
-
-    log_lf = ttk.LabelFrame(scroll_content, text="Patcher Log", padding=4)
-    log_lf.pack(fill='x', expand=True, padx=4, pady=(2, 6))
-    logw = ScrolledText(log_lf, height=8, font=('Consolas', 9), state='disabled')
-    logw.pack(fill='both', expand=True)
-
+    bf = ttk.Frame(top); bf.grid(row=2, column=0, sticky='ew', pady=6)
+    mono = ('Consolas', 9)
+    logw = ScrolledText(top, height=LOG_LINES, font=mono, state='disabled'); logw.grid(row=3, column=0, sticky='nsew')
+    top.columnconfigure(0, weight=1)
+    def yset(lo, hi):   # the scroll bar is there only while some of the options are out of view
+        vbar.set(lo, hi)
+        if float(lo) <= 0.0 and float(hi) >= 1.0: vbar.grid_remove()
+        else: vbar.grid(row=1, column=1, sticky='ns', pady=(8, 4))
+    canvas.configure(yscrollcommand=yset)
+    body.bind('<Configure>', lambda e: canvas.configure(scrollregion=(0, 0, e.width, e.height)))
+    canvas.bind('<Configure>', lambda e: canvas.itemconfigure(body_id, width=max(e.width, body.winfo_reqwidth())))
+    def scroll_to(y):   # puts pixel row y of the options at the top of the view (as far as they scroll)
+        h = body.winfo_reqheight(); canvas.yview_moveto(min(max(y, 0), max(h - canvas.winfo_height(), 0)) / float(max(h, 1)))
+    wheel = [0.0]
+    def on_wheel(e):
+        # The wheel over the options scrolls them, and nothing else: Tk's own wheel bindings change the value of a
+        # drop-down or of the zoom box under the pointer, so a setting could change unnoticed on the way down the list
+        # ('break' keeps those bindings from running). Small steps (precision touchpads) add up instead of rounding to 0.
+        d = 120 if e.num == 4 else -120 if e.num == 5 else e.delta   # X11 sends buttons 4 and 5 instead of a delta
+        if body.winfo_reqheight() > canvas.winfo_height():
+            wheel[0] -= d * 48 * scale / 120.0
+            px = int(round(wheel[0])); wheel[0] -= px
+            if px: scroll_to(canvas.canvasy(0) + px)
+        else: wheel[0] = 0.0
+        return 'break'
+    def on_tab(e):   # an option reached with the Tab key scrolls into view
+        try:
+            y = e.widget.winfo_rooty() - body.winfo_rooty(); h = e.widget.winfo_height(); cur = canvas.canvasy(0); view = canvas.winfo_height()
+            if y < cur: scroll_to(y - 4)
+            elif y + h > cur + view: scroll_to(y + h + 4 - view)
+        except Exception: pass
+    def wheel_tag(w):
+        w.bindtags(('BelmontOptions',) + tuple(w.bindtags()))
+        for c in w.winfo_children(): wheel_tag(c)
+    wheel_tag(canvas)
+    root.bind_class('BelmontOptions', '<MouseWheel>', on_wheel); root.bind_class('BelmontOptions', '<<TraverseIn>>', on_tab)
+    if root.tk.call('tk', 'windowingsystem') == 'x11':
+        root.bind_class('BelmontOptions', '<Button-4>', on_wheel); root.bind_class('BelmontOptions', '<Button-5>', on_wheel)
     busy = [False]
     def collect():
         c = dict(cfg)
@@ -1365,10 +1349,6 @@ def run_gui():
     def start(kind):
         if busy[0]: return
         if not game[0]: messagebox.showerror("Belmont Patcher", "Select the game folder first (Browse...)."); return
-        try:
-            canvas.yview_moveto(1.0)
-        except Exception:
-            pass
         if kind == 'install':
             c = collect(); save_cfg(c)
             glog("=== Applying ==="); fn = lambda: install(game[0], c, glog)
@@ -1429,6 +1409,40 @@ def run_gui():
             try: logf[0].close()
             except Exception: pass
     root.protocol("WM_DELETE_WINDOW", on_close)
+    def screen_room():
+        # The largest size the inside of the window can have on this screen, and where the window goes. Windows: from the
+        # work area (the screen without the taskbar) and the real sizes of the window frame, centred; elsewhere an
+        # estimate, and the desktop places the window.
+        try:
+            import ctypes
+            from ctypes import wintypes
+            u = ctypes.windll.user32; r = wintypes.RECT()
+            if not u.SystemParametersInfoW(0x30, 0, ctypes.byref(r), 0): raise OSError('work area')   # SPI_GETWORKAREA
+            edge = u.GetSystemMetrics(33) + u.GetSystemMetrics(92)   # SM_CYSIZEFRAME + SM_CXPADDEDBORDER: the resize border
+            frame = u.GetSystemMetrics(4) + 2 * edge                  # SM_CYCAPTION: the title bar, plus the border above and below
+            aw, ah = r.right - r.left, r.bottom - r.top
+            if aw < 200 or ah < 200 or not 0 <= edge < 100 or not 0 < frame < 300: raise OSError('metrics')
+            return aw - 2 * edge, ah - frame, lambda w, h: '+%d+%d' % (r.left + (aw - w - 2 * edge) // 2, r.top + (ah - h - frame) // 2)
+        except Exception:
+            return root.winfo_screenwidth() - int(24 * scale), root.winfo_screenheight() - int(90 * scale), lambda w, h: ''
+    # the window opens with everything at its natural size (as before 0.30.1) where the screen has the room; where it has
+    # not, the log row gives way first (weight 1000 against 1, down to LOG_MIN_LINES), then the options row (they scroll)
+    try:
+        root.update_idletasks()
+        pad = max(10, vbar.winfo_reqwidth())
+        top.configure(padding=(pad, 10, 0, 10)); top.columnconfigure(1, minsize=pad)
+        bw, bh = body.winfo_reqwidth(), body.winfo_reqheight(); canvas.configure(width=bw, height=bh, scrollregion=(0, 0, bw, bh))
+        opt_min = min(bh, int(150 * scale)); log_cut = (LOG_LINES - LOG_MIN_LINES) * tkfont.Font(root=root, font=mono).metrics('linespace')
+        top.rowconfigure(1, weight=1, minsize=opt_min + 12)
+        top.rowconfigure(3, weight=1000, minsize=max(logw.frame.winfo_reqheight() - log_cut, 20))
+        root.update_idletasks()
+        nat_w, nat_h = root.winfo_reqwidth(), root.winfo_reqheight()
+        max_w, max_h, place = screen_room()
+        w, h = min(nat_w, max_w), min(nat_h, max_h)
+        root.minsize(w, min(nat_h - (bh - opt_min) - log_cut, max_h))
+        root.geometry('%dx%d%s' % (w, h, place(w, h)))
+    except Exception as e: glog("(window size: %s)" % e)   # the window still opens, at whatever size Tk gives it
+    root.deiconify()
     root.mainloop()
 
 
