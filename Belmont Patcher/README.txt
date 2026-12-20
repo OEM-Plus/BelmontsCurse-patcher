@@ -1,6 +1,6 @@
 Belmont Patcher v0.30.1
 =======================
-by PromptedNotProud (made with AI assistance)
+by OEM+ (made with AI assistance)
 
 Unofficial fan mod for Castlevania: Belmont's Curse on Steam (PC, Windows 10/11). Made for the
 demo and updated for the full game.

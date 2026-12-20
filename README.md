@@ -1,7 +1,7 @@
 # Belmont Patcher
 
 **Unofficial fan patch for *Castlevania: Belmont's Curse* on Steam (PC).**
-By PromptedNotProud (made with AI assistance)
+By OEM+ (made with AI assistance)
 
 <!-- Your own disclosure paragraph goes here. -->
 

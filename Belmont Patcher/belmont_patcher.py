@@ -2,7 +2,7 @@
 """
 Belmont's Curse patcher (unofficial fan mod)
 --------------------------------------------
-by PromptedNotProud (made with AI assistance)
+by OEM+ (made with AI assistance)
 
 One installer for everything: patches GameAssembly.dll and two settings files and fixes the
 resolution names in the settings menu. Everything is rebuilt
@@ -20,7 +20,7 @@ Options chosen in the window are saved to belmont_settings.json; CONFIG below ho
 After a Steam update just run it again: it sees the new vanilla files, saves them as the new
 stock copies and patches those.
 """
-PATCHER_AUTHOR = 'PromptedNotProud'
+PATCHER_AUTHOR = 'OEM+'
 PATCHER_VERSION = 'v0.30.1'   # semantic versioning MAJOR.MINOR.PATCH: features -> MINOR, fixes only -> PATCH; v20..v27 = 0.20.0..0.27.0
 CONFIG = {
     # resolution and anti-aliasing
